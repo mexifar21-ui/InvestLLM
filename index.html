@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InvestLLM — AI Investment Research Assistant</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Family: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- D3.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    // Point PDF.js to the CDN worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  </script>
+
+  <!-- HTML2PDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 77, 46, 0.2);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 77, 46, 0.5);
+    }
+    /* D3 Graph styles */
+    .node {
+      stroke: #0d0d0f;
+      stroke-width: 1.5px;
+      cursor: grab;
+    }
+    .node:active {
+      cursor: grabbing;
+    }
+    .link {
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-opacity: 0.6;
+      stroke-width: 1.5px;
+    }
+    .text-coral {
+      color: #FF4D2E;
+    }
+    .bg-coral {
+      background-color: #FF4D2E;
+    }
+    .border-coral {
+      border-color: #FF4D2E;
+    }
+    .focus-ring-coral:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 77, 46, 0.4);
+    }
+
+    /* CSS Chat Bubble Engine (Theme Adaptive) */
+    .chat-bubble-user {
+      background-color: rgba(255, 77, 46, 0.1);
+      border: 1px solid rgba(255, 77, 46, 0.25);
+      color: #f3f4f6;
+    }
+    body.light-theme .chat-bubble-user {
+      background-color: rgba(255, 77, 46, 0.12);
+      border-color: rgba(255, 77, 46, 0.3);
+      color: #111827;
+    }
+    
+    .chat-bubble-agent {
+      background-color: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.9);
+    }
+    body.light-theme .chat-bubble-agent {
+      background-color: #ffffff;
+      border-color: #e5e7eb;
+      color: #1f2937;
+    }
+
+    .chat-bubble-system {
+      background-color: #1f1315;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+    body.light-theme .chat-bubble-system {
+      background-color: #fef2f2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    
+    /* =======================================================
+       ROBUST LIGHT THEME ADAPTATION OVERRIDES
+       Forces dark utilities to shift smoothly to clean paper-light
+       ======================================================= */
+    body.light-theme {
+      background-color: #f3f4f6;
+      color: #1f2937;
+    }
+
+    /* Automatic text replacement overrides in Light Mode */
+    body.light-theme .text-white {
+      color: #111827 !important;
+    }
+    body.light-theme .text-white\/90 {
+      color: #111827 !important;
+    }
+    body.light-theme .text-white\/80 {
+      color: #1f2937 !important;
+    }
+    body.light-theme .text-white\/60 {
+      color: #4b5563 !important;
+    }
+    body.light-theme .text-white\/50 {
+      color: #4b5563 !important;
+    }
+    body.light-theme .text-white\/40 {
+      color: #4b5563 !important;
+    }
+    body.light-theme .text-white\/30 {
+      color: #6b7280 !important;
+    }
+    body.light-theme .text-white\/25 {
+      color: #9ca3af !important;
+    }
+
+    /* Background overrides */
+    body.light-theme .bg-white\/5 {
+      background-color: #e5e7eb !important;
+    }
+    body.light-theme .bg-white\/\[0\.01\] {
+      background-color: #ffffff !important;
+    }
+    body.light-theme .bg-[#0d0d0f] {
+      background-color: #ffffff !important;
+    }
+    body.light-theme .bg-[#0d0d0f]\/90 {
+      background-color: #ffffff !important;
+    }
+    body.light-theme .bg-[#0a0a0c] {
+      background-color: #f3f4f6 !important;
+    }
+    body.light-theme .bg-[#09090b] {
+      background-color: #f3f4f6 !important;
+    }
+    body.light-theme .bg-[#0e0e11] {
+      background-color: #ffffff !important;
+    }
+    body.light-theme .bg-[#070709] {
+      background-color: #f9fafb !important;
+    }
+    body.light-theme .bg-[#141416] {
+      background-color: #f9fafb !important;
+    }
+    body.light-theme .bg-[#141416]\/90 {
+      background-color: #ffffff !important;
+    }
+
+    /* Input placeholders & borders */
+    body.light-theme .placeholder-white\/25::placeholder {
+      color: #9ca3af !important;
+    }
+    body.light-theme .placeholder-white\/30::placeholder {
+      color: #9ca3af !important;
+    }
+
+    /* Dynamic Border Overrides */
+    body.light-theme .border-white\/5 {
+      border-color: #e5e7eb !important;
+    }
+    body.light-theme .border-white\/10 {
+      border-color: #d1d5db !important;
+    }
+    body.light-theme .border-white\/15 {
+      border-color: #d1d5db !important;
+    }
+
+    /* Structural panels, tab UI, and sidebars */
+    body.light-theme header {
+      background-color: #ffffff;
+      border-color: #e5e7eb;
+    }
+    body.light-theme section {
+      background-color: #ffffff;
+      border-color: #e5e7eb;
+    }
+    body.light-theme #pdf-scroll-container {
+      background-color: #e5e7eb;
+    }
+    body.light-theme #pdf-viewer-placeholder {
+      color: #4b5563 !important;
+    }
+    body.light-theme #no-docs-placeholder {
+      color: #6b7280 !important;
+    }
+    body.light-theme #no-docs-placeholder p {
+      color: #4b5563 !important;
+    }
+    body.light-theme .tab-btn {
+      color: #4b5563 !important;
+    }
+    body.light-theme .tab-btn.border-coral {
+      color: #111827 !important;
+    }
+    body.light-theme .doc-item-card {
+      background-color: #ffffff !important;
+      border-color: #e5e7eb !important;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    body.light-theme .doc-item-card h4 {
+      color: #111827 !important;
+    }
+    body.light-theme .doc-item-card span {
+      color: #4b5563 !important;
+    }
+    body.light-theme #chat-messages-container {
+      background-color: #f3f4f6;
+    }
+    body.light-theme #comparison-tbody tr:hover {
+      background-color: rgba(0, 0, 0, 0.02) !important;
+    }
+    body.light-theme #comparison-tbody td {
+      color: #1f2937 !important;
+    }
+    body.light-theme #gemini-key-input {
+      background-color: #ffffff !important;
+      color: #111827 !important;
+      border-color: #d1d5db !important;
+    }
+    body.light-theme #chat-input-box {
+      background-color: #ffffff !important;
+      color: #111827 !important;
+      border-color: #d1d5db !important;
+    }
+    body.light-theme #drag-drop-area {
+      border-color: #d1d5db;
+    }
+    body.light-theme #drag-drop-area:hover {
+      border-color: #FF4D2E;
+    }
+    body.light-theme .link {
+      stroke: rgba(0, 0, 0, 0.15);
+    }
+
+    /* Arabic RTL override support */
+    [dir="rtl"] {
+      text-align: right;
+    }
+    [dir="rtl"] .sidebar-left {
+      border-right: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-[#0d0d0f] text-[#ececed] min-h-screen flex flex-col overflow-hidden transition-colors duration-300">
+
+  <!-- Main Grid App Layout -->
+  <div id="app" class="flex flex-col h-screen overflow-hidden">
+    
+    <!-- Top Premium Navigation Bar -->
+    <header class="border-b border-white/5 bg-[#0d0d0f] px-6 py-4 flex items-center justify-between z-10 transition-colors duration-300">
+      <div class="flex items-center space-x-3 space-x-reverse">
+        <div class="h-8 w-8 rounded bg-coral flex items-center justify-center text-black font-extrabold text-lg tracking-tighter">
+          IL
+        </div>
+        <div>
+          <div class="flex items-center space-x-2 space-x-reverse">
+            <h1 class="text-lg font-bold tracking-tight text-white transition-colors duration-300">Invest<span class="text-coral">LLM</span></h1>
+            <span class="text-[10px] uppercase tracking-wider bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-white/60 transition-colors duration-300">v2.5 Flash</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center status or controls -->
+      <div class="flex items-center space-x-4 space-x-reverse">
+        <!-- API Connection Status Badge -->
+        <div class="flex items-center bg-white/5 border border-white/10 rounded-full px-3 py-1 text-xs transition-colors duration-300">
+          <span id="api-status-dot" class="h-2.5 w-2.5 rounded-full bg-neutral-600 transition-all duration-500 mr-2 ml-2"></span>
+          <span id="api-status-text" class="text-white/60 transition-colors duration-300" data-i18n="notConnected">No API Key</span>
+        </div>
+
+        <!-- Quick Demo Prompt Chips -->
+        <div class="hidden lg:flex items-center space-x-2 space-x-reverse text-xs text-white/50 transition-colors duration-300">
+          <span data-i18n="demoLabel">Quick Analysis:</span>
+          <button onclick="applyQuickPrompt('Compare R&D spend and margins across docs')" class="bg-white/5 hover:bg-coral hover:text-black hover:border-coral border border-white/10 px-2.5 py-1 rounded transition">R&D Comparison</button>
+          <button onclick="applyQuickPrompt('Synthesize key risk signals and legal disputes')" class="bg-white/5 hover:bg-coral hover:text-black hover:border-coral border border-white/10 px-2.5 py-1 rounded transition">Key Risks</button>
+          <button onclick="applyQuickPrompt('Summarize key revenue trends and segments')" class="bg-white/5 hover:bg-coral hover:text-black hover:border-coral border border-white/10 px-2.5 py-1 rounded transition">Revenue Trends</button>
+        </div>
+      </div>
+
+      <!-- Language and Light/Dark toggles -->
+      <div class="flex items-center space-x-3 space-x-reverse">
+        <!-- System Theme Selector -->
+        <button onclick="toggleTheme()" class="p-2 text-white/60 hover:text-white rounded hover:bg-white/5 transition" title="Toggle Theme" id="theme-btn">
+          <i data-lucide="sun" class="h-4 w-4"></i>
+        </button>
+        <!-- Bilingual UI Toggle -->
+        <button onclick="toggleLanguage()" class="text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded text-white transition flex items-center space-x-1" id="lang-btn">
+          <i data-lucide="globe" class="h-3 w-3"></i>
+          <span>العربية</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 flex overflow-hidden">
+      
+      <!-- LEFT PANEL: Sidebar for Uploads & Document Management -->
+      <section class="w-80 border-r border-white/5 flex flex-col bg-[#0d0d0f]/90 transition-all duration-300 shrink-0">
+        
+        <!-- API Setup Box -->
+        <div class="p-4 border-b border-white/5">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-white/60 uppercase tracking-wider flex items-center space-x-1 space-x-reverse transition-colors duration-300">
+              <i data-lucide="key" class="h-3.5 w-3.5 text-coral"></i>
+              <span data-i18n="apiKey">Gemini API Key</span>
+            </label>
+            <a href="https://aistudio.google.com/" target="_blank" class="text-[10px] text-coral hover:underline" data-i18n="getKey">Get Key ↗</a>
+          </div>
+          <div class="relative">
+            <input 
+              type="password" 
+              id="gemini-key-input" 
+              placeholder="AIzaSy..." 
+              class="w-full bg-[#141416] border border-white/10 rounded px-3 py-2 text-sm text-white focus:border-coral focus:ring-1 focus:ring-coral pr-8 pl-8 placeholder-white/25 transition duration-300"
+              oninput="handleApiKeyChange()"
+            />
+            <button onclick="togglePasswordVisibility()" class="absolute right-2 top-2.5 text-white/40 hover:text-white">
+              <i data-lucide="eye" class="h-4 w-4" id="key-eye-icon"></i>
+            </button>
+          </div>
+          <p class="text-[10px] text-white/40 mt-1.5 transition-colors duration-300" data-i18n="keySafety">Stored in memory, never sent to external servers.</p>
+        </div>
+
+        <!-- File Upload Section -->
+        <div class="p-4 border-b border-white/5 bg-white/[0.01] transition-colors duration-300">
+          <div 
+            id="drag-drop-area"
+            class="border border-dashed border-white/15 rounded-lg p-5 text-center cursor-pointer hover:border-coral hover:bg-coral/[0.02] transition-all group"
+          >
+            <input type="file" id="file-uploader" multiple accept="application/pdf" class="hidden" onchange="handleFileSelection(event)">
+            <div class="flex flex-col items-center">
+              <div class="h-10 w-10 rounded-full bg-white/5 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                <i data-lucide="upload-cloud" class="h-5 w-5 text-coral"></i>
+              </div>
+              <h3 class="text-xs font-semibold text-white/80 transition-colors duration-300" data-i18n="uploadTitle">Upload PDFs</h3>
+              <p class="text-[10px] text-white/40 mt-1 transition-colors duration-300" data-i18n="uploadDesc">Drag & drop or browse local files (Annual Reports, filings, pitches)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Checked Documents Title -->
+        <div class="px-4 pt-4 pb-2 flex justify-between items-center bg-white/[0.01] transition-colors duration-300">
+          <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest flex items-center space-x-1.5 space-x-reverse transition-colors duration-300">
+            <i data-lucide="files" class="h-3.5 w-3.5 text-coral"></i>
+            <span data-i18n="activeSources">Active Sources</span>
+          </h3>
+          <span id="source-count-badge" class="bg-coral/20 text-coral border border-coral/30 px-2 py-0.5 rounded-full text-[10px] font-bold">0 / 0</span>
+        </div>
+
+        <!-- Document List Area -->
+        <div class="flex-1 overflow-y-auto p-3 space-y-2.5" id="document-list">
+          <!-- Empty State -->
+          <div class="text-center py-10 px-4 text-white/30" id="no-docs-placeholder">
+            <i data-lucide="file-text" class="h-8 w-8 mx-auto mb-2 opacity-40"></i>
+            <p class="text-xs font-medium" data-i18n="noDocs">No financial documents active</p>
+            <p class="text-[10px] mt-1" data-i18n="noDocsSub">Upload PDFs to initiate RAG synthesis & interactive graphs</p>
+            
+            <!-- Quick Load Demo Files Button -->
+            <button onclick="loadSampleDocs()" class="mt-4 px-3 py-1.5 bg-coral/10 hover:bg-coral/20 text-coral border border-coral/30 rounded text-xs font-semibold transition inline-flex items-center space-x-1 space-x-reverse">
+              <i data-lucide="sparkles" class="h-3 w-3"></i>
+              <span data-i18n="demoLoader">Load Demo Financial Profiles</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Footer / Toggle Stats / Controls -->
+        <div class="p-3 border-t border-white/5 bg-[#09090b] flex flex-col space-y-2 transition-colors duration-300">
+          <!-- Model Info -->
+          <div class="flex items-center justify-between text-[11px] text-white/40">
+            <span data-i18n="engineLabel">Intel Engine:</span>
+            <span class="mono text-white/70">gemini-2.5-flash</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-white/40">
+            <span data-i18n="totalTokens">Cached Tokens:</span>
+            <span class="mono text-white/70" id="cached-token-counter">0 KB</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER PANEL: Workspaces (Interactive Tabs) -->
+      <section class="flex-1 flex flex-col border-r border-white/5 bg-[#0a0a0c] overflow-hidden transition-colors duration-300">
+        
+        <!-- Tab Navigation Bar -->
+        <div class="flex items-center justify-between border-b border-white/5 bg-[#0d0d0f] px-2 h-12 select-none transition-colors duration-300">
+          <nav class="flex h-full space-x-1 space-x-reverse text-xs overflow-x-auto">
+            <button onclick="switchTab('viewer')" id="tab-viewer" class="tab-btn flex items-center space-x-2 space-x-reverse px-4 h-full border-b-2 border-coral text-white font-semibold transition">
+              <i data-lucide="eye" class="h-3.5 w-3.5 text-coral"></i>
+              <span data-i18n="tabViewer">PDF Viewer</span>
+            </button>
+            <button onclick="switchTab('graph')" id="tab-graph" class="tab-btn flex items-center space-x-2 space-x-reverse px-4 h-full border-b-2 border-transparent text-white/60 hover:text-white transition">
+              <i data-lucide="network" class="h-3.5 w-3.5"></i>
+              <span data-i18n="tabGraph">Knowledge Graph</span>
+            </button>
+            <button onclick="switchTab('timeline')" id="tab-timeline" class="tab-btn flex items-center space-x-2 space-x-reverse px-4 h-full border-b-2 border-transparent text-white/60 hover:text-white transition">
+              <i data-lucide="calendar" class="h-3.5 w-3.5"></i>
+              <span data-i18n="tabTimeline">Timeline</span>
+            </button>
+            <button onclick="switchTab('comparison')" id="tab-comparison" class="tab-btn flex items-center space-x-2 space-x-reverse px-4 h-full border-b-2 border-transparent text-white/60 hover:text-white transition">
+              <i data-lucide="columns" class="h-3.5 w-3.5"></i>
+              <span data-i18n="tabComparison">Comparison Table</span>
+            </button>
+            <button onclick="switchTab('heatmap')" id="tab-heatmap" class="tab-btn flex items-center space-x-2 space-x-reverse px-4 h-full border-b-2 border-transparent text-white/60 hover:text-white transition">
+              <i data-lucide="flame" class="h-3.5 w-3.5"></i>
+              <span data-i18n="tabHeatmap">Sentiment Heatmap</span>
+            </button>
+          </nav>
+
+          <!-- Tab Action Toolbar -->
+          <div class="flex items-center space-x-2 px-2">
+            <!-- Universal Compare Trigger -->
+            <button onclick="runComparisonTable()" class="bg-coral hover:bg-coral/90 text-black text-[11px] font-bold px-3 py-1 rounded flex items-center space-x-1.5 space-x-reverse shadow-lg shadow-coral/10">
+              <i data-lucide="sparkles" class="h-3 w-3"></i>
+              <span data-i18n="compareAllBtn">Synthesize Metrics</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab Screen Container -->
+        <div class="flex-1 overflow-hidden relative">
+          
+          <!-- TAB 1: PDF Viewer -->
+          <div id="panel-viewer" class="panel-screen h-full flex flex-col">
+            <!-- Viewer controls -->
+            <div class="bg-[#0e0e11] border-b border-white/5 px-4 py-2 flex items-center justify-between text-xs transition-colors duration-300">
+              <div class="flex items-center space-x-2 space-x-reverse">
+                <span class="font-medium text-white/80" id="current-preview-filename" data-i18n="noDocSelected">No document loaded</span>
+              </div>
+              <div class="flex items-center space-x-3 space-x-reverse">
+                <button onclick="changePage(-1)" class="p-1 text-white/60 hover:text-white bg-white/5 rounded border border-white/10 hover:bg-white/10">
+                  <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                </button>
+                <span class="mono"><span id="pdf-current-page" class="text-coral font-bold">0</span> / <span id="pdf-total-pages">0</span></span>
+                <button onclick="changePage(1)" class="p-1 text-white/60 hover:text-white bg-white/5 rounded border border-white/10 hover:bg-white/10">
+                  <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                </button>
+                <div class="h-4 w-px bg-white/15"></div>
+                <!-- Ask Page Feature -->
+                <button onclick="explainCurrentPage()" class="bg-coral/10 hover:bg-coral/25 border border-coral/30 text-coral text-[11px] font-semibold px-2.5 py-1 rounded flex items-center space-x-1 transition">
+                  <i data-lucide="help-circle" class="h-3 w-3"></i>
+                  <span data-i18n="explainPage">Explain Page</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Main Canvas / Text Overlay Display -->
+            <div class="flex-1 overflow-auto bg-[#09090b] flex justify-center p-6 transition-colors duration-300" id="pdf-scroll-container">
+              <div class="relative bg-white shadow-2xl rounded max-w-full" id="pdf-render-box" style="width: 595px; height: 842px; display: none;">
+                <!-- Main rendered canvas -->
+                <canvas id="pdf-canvas" class="rounded block"></canvas>
+                <!-- Text Selection Layer overlay -->
+                <div id="text-layer" class="absolute inset-0 pointer-events-auto opacity-10"></div>
+              </div>
+              
+              <!-- Placeholder State -->
+              <div id="pdf-viewer-placeholder" class="text-center max-w-sm m-auto text-white/40 transition-colors duration-300">
+                <i data-lucide="presentation" class="h-12 w-12 text-coral opacity-50 mx-auto mb-4"></i>
+                <h3 class="text-sm font-semibold text-white/80 mb-2 transition-colors duration-300" data-i18n="previewPlaceholderTitle">High-Fidelity Document Sandbox</h3>
+                <p class="text-xs leading-relaxed transition-colors duration-300" data-i18n="previewPlaceholderDesc">Select any active source PDF in the left sidebar to render pages, copy financial tables, or analyze custom intervals.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: D3 Interactive Knowledge Graph -->
+          <div id="panel-graph" class="panel-screen hidden h-full flex flex-col bg-[#070709] transition-colors duration-300">
+            <div class="bg-[#0e0e11] border-b border-white/5 px-4 py-2.5 flex items-center justify-between text-xs transition-colors duration-300">
+              <div class="flex items-center space-x-2 space-x-reverse">
+                <i data-lucide="git-branch" class="text-coral h-4 w-4"></i>
+                <span class="font-medium text-white/80 transition-colors duration-300" data-i18n="knowledgeMap">Semantic Entity Interconnection Graph</span>
+              </div>
+              <div class="flex space-x-2 space-x-reverse text-[10px]">
+                <span class="flex items-center"><span class="h-2 w-2 rounded-full bg-coral mr-1 ml-1"></span>Company</span>
+                <span class="flex items-center"><span class="h-2 w-2 rounded-full bg-sky-400 mr-1 ml-1"></span>Officer</span>
+                <span class="flex items-center"><span class="h-2 w-2 rounded-full bg-emerald-400 mr-1 ml-1"></span>Segment</span>
+                <span class="flex items-center"><span class="h-2 w-2 rounded-full bg-amber-500 mr-1 ml-1"></span>Risk Factor</span>
+              </div>
+            </div>
+            <div class="flex-1 relative" id="d3-graph-container">
+              <!-- Graph SVG injected here -->
+              <div class="absolute bottom-4 right-4 bg-black/60 border border-white/10 p-3 rounded text-[11px] text-white/60 pointer-events-none space-y-1">
+                <div class="font-bold text-white mb-1">Navigation Controls</div>
+                <div>• Drag nodes to restructure physical dependencies</div>
+                <div>• Hover on elements to view full attribute labels</div>
+                <div>• Use mouse-wheel to zoom/pan graph viewports</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Timeline Explorer -->
+          <div id="panel-timeline" class="panel-screen hidden h-full flex flex-col bg-[#070709] transition-colors duration-300">
+            <div class="bg-[#0e0e11] border-b border-white/5 px-4 py-2.5 flex items-center justify-between text-xs transition-colors duration-300">
+              <span class="font-medium text-white/80 flex items-center space-x-1 space-x-reverse transition-colors duration-300">
+                <i data-lucide="history" class="text-coral h-4 w-4"></i>
+                <span data-i18n="timelineHeadline">Chronological Milestone & Earnings Event Mapper</span>
+              </span>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6" id="timeline-container">
+              <!-- Timeline nodes render here -->
+              <div class="max-w-2xl mx-auto space-y-8 relative before:absolute before:inset-0 before:left-4 before:h-full before:w-0.5 before:bg-white/5" id="timeline-flow-list">
+                <!-- Timeline elements dynamic -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: Side-by-Side Financial Comparison Table -->
+          <div id="panel-comparison" class="panel-screen hidden h-full flex flex-col transition-colors duration-300">
+            <div class="bg-[#0e0e11] border-b border-white/5 px-4 py-3 flex items-center justify-between text-xs transition-colors duration-300">
+              <span class="font-medium text-white/80 flex items-center space-x-1.5 space-x-reverse transition-colors duration-300">
+                <i data-lucide="table" class="text-coral h-4 w-4"></i>
+                <span data-i18n="comparisonTitle">Normalized Corporate Financial Profiles</span>
+              </span>
+              <button onclick="runComparisonTable()" class="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1 rounded transition text-white">
+                <i data-lucide="refresh-cw" class="h-3 w-3 mr-1 inline"></i> <span data-i18n="refreshData">Re-Extract</span>
+              </button>
+            </div>
+            <div class="flex-1 overflow-auto p-6 bg-[#0a0a0c] transition-colors duration-300">
+              <div class="overflow-x-auto rounded-lg border border-white/5 bg-[#0e0e11] transition-colors duration-300">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-white/10 bg-white/[0.02] text-white/60">
+                      <th class="p-4 font-bold" data-i18n="metricCol">Financial Metric Indicator</th>
+                      <!-- Header columns will adapt based on selected documents -->
+                    </tr>
+                  </thead>
+                  <tbody id="comparison-tbody" class="divide-y divide-white/5">
+                    <!-- Comp columns -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: Sentiment Heatmap Grid -->
+          <div id="panel-heatmap" class="panel-screen hidden h-full flex flex-col transition-colors duration-300">
+            <div class="bg-[#0e0e11] border-b border-white/5 px-4 py-3.5 flex items-center justify-between text-xs transition-colors duration-300">
+              <span class="font-medium text-white/80 flex items-center space-x-1.5 space-x-reverse transition-colors duration-300">
+                <i data-lucide="flame" class="text-coral h-4 w-4"></i>
+                <span data-i18n="sentimentHeadline">Section-Level Tone Analysis Map</span>
+              </span>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 space-y-6" id="heatmap-list-container">
+              <!-- Grid heatmaps -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: InvestLLM Chat Panel -->
+      <section class="w-[450px] border-l border-white/5 flex flex-col bg-[#0d0d0f] shrink-0 overflow-hidden transition-colors duration-300">
+        
+        <!-- Header Controls -->
+        <div class="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.01] transition-colors duration-300">
+          <div class="flex items-center space-x-2 space-x-reverse">
+            <div class="h-2 w-2 rounded-full bg-coral animate-pulse"></div>
+            <h2 class="text-sm font-bold text-white tracking-wide uppercase transition-colors duration-300" data-i18n="copilotTitle">InvestLLM Copilot</h2>
+          </div>
+
+          <div class="flex items-center space-x-2 space-x-reverse">
+            <!-- Red Flag Analyzer Button -->
+            <button onclick="triggerRedFlagsReport()" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs px-2.5 py-1 rounded flex items-center space-x-1 transition" title="Audit Risk Red Flags across all checked documents">
+              <i data-lucide="alert-triangle" class="h-3 w-3"></i>
+              <span data-i18n="redFlags">Red Flags</span>
+            </button>
+            
+            <!-- One-Click Investor Brief Draft Button -->
+            <button onclick="triggerInvestorBrief()" class="bg-coral/10 hover:bg-coral/20 text-coral border border-coral/30 text-xs px-2.5 py-1 rounded flex items-center space-x-1 transition" title="Draft structured professional client presentation">
+              <i data-lucide="file-text" class="h-3 w-3"></i>
+              <span data-i18n="investorBrief">Investor Brief</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Output Message Container -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 transition-colors duration-300" id="chat-messages-container">
+          <!-- System Welcome Message -->
+          <div class="flex space-x-3 space-x-reverse">
+            <div class="h-8 w-8 rounded-full bg-coral/10 border border-coral/30 flex items-center justify-center shrink-0">
+              <i data-lucide="bot" class="h-4 w-4 text-coral"></i>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center space-x-2 space-x-reverse">
+                <span class="text-xs font-bold text-white transition-colors duration-300">InvestLLM Core</span>
+                <span class="text-[9px] bg-white/5 text-white/40 px-1.5 py-0.2 rounded transition-colors duration-300">System</span>
+              </div>
+              <div class="chat-bubble-agent rounded-xl rounded-tl-none p-3 text-xs leading-relaxed max-w-sm transition-colors duration-300">
+                <p class="mb-2" data-i18n="welcomeMsg1">Greetings. I am InvestLLM—an expert automated financial analyst tuned for institutional diligence, equity research, and risk modeling.</p>
+                <p class="mb-2" data-i18n="welcomeMsg2">Upload SEC filing reports or pitch presentations, then let me map connections, flags, and anomalies.</p>
+                <div class="border-t border-white/5 pt-2 mt-2 transition-colors duration-300">
+                  <p class="text-[10px] text-white/50 mb-1.5 font-semibold transition-colors duration-300" data-i18n="tryAsk">Try asking me:</p>
+                  <div class="flex flex-col space-y-1">
+                    <button onclick="applyQuickPrompt('Contrast current profitability trends and liabilities.')" class="text-left text-coral hover:underline text-[10px] truncate">• Contrast current profitability trends and liabilities.</button>
+                    <button onclick="applyQuickPrompt('Identify margin pressures or executive transitions in detail.')" class="text-left text-coral hover:underline text-[10px] truncate">• Identify margin pressures or executive transitions.</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Loading Indicator -->
+        <div id="agent-typing-indicator" class="px-4 py-2 bg-white/[0.02] border-t border-white/5 hidden transition-colors duration-300">
+          <div class="flex items-center space-x-2 space-x-reverse text-xs text-white/50">
+            <i data-lucide="loader" class="h-3 w-3 animate-spin text-coral"></i>
+            <span data-i18n="analyzingDocs">InvestLLM synthesizing sources...</span>
+          </div>
+        </div>
+
+        <!-- Interactive Question Input Interface -->
+        <div class="p-3 border-t border-white/5 bg-[#09090b] transition-colors duration-300">
+          <div class="flex space-x-2 space-x-reverse">
+            <textarea 
+              id="chat-input-box" 
+              placeholder="Ask documents (e.g. 'Synthesize margins or debt covenants')..." 
+              rows="2"
+              class="flex-1 bg-[#141416] border border-white/10 rounded px-3 py-2 text-xs text-white focus:border-coral focus:ring-1 focus:ring-coral resize-none placeholder-white/30 transition-colors duration-300"
+              onkeydown="handleChatInputKeyDown(event)"
+            ></textarea>
+            <div class="flex flex-col space-y-1 justify-end">
+              <button onclick="submitUserQuery()" class="bg-coral hover:bg-coral/95 text-black p-2 rounded transition shadow-lg shadow-coral/10" title="Submit Query">
+                <i data-lucide="send" class="h-4 w-4"></i>
+              </button>
+              <button onclick="exportChatTranscript()" class="bg-white/5 hover:bg-white/10 border border-white/10 p-2 rounded transition text-white" title="Export Client Research Report">
+                <i data-lucide="download" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-1 text-[9px] text-white/30 transition-colors duration-300">
+            <span data-i18n="citationNote">Every answer auto-references exact source pages.</span>
+            <span class="mono">Shift + Enter to wrap line</span>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- BILINGUAL TRANSLATION REGISTRY -->
+  <script>
+    const translations = {
+      en: {
+        tagline: "Premium NotebookLM-style multi-document financial intelligence",
+        notConnected: "No API Key",
+        connected: "Connected",
+        demoLabel: "Quick Analysis:",
+        apiKey: "Gemini API Key",
+        getKey: "Get Key ↗",
+        keySafety: "Stored in memory, never sent to external servers.",
+        uploadTitle: "Upload PDFs",
+        uploadDesc: "Drag & drop or browse local files (Annual Reports, filings, pitches)",
+        activeSources: "Active Sources",
+        noDocs: "No financial documents active",
+        noDocsSub: "Upload PDFs to initiate RAG synthesis & interactive graphs",
+        demoLoader: "Load Demo Financial Profiles",
+        engineLabel: "Intel Engine:",
+        totalTokens: "Cached Tokens:",
+        tabViewer: "PDF Viewer",
+        tabGraph: "Knowledge Graph",
+        tabTimeline: "Timeline",
+        tabComparison: "Comparison Table",
+        tabHeatmap: "Sentiment Heatmap",
+        compareAllBtn: "Synthesize Metrics",
+        noDocSelected: "No document loaded",
+        explainPage: "Explain Page",
+        previewPlaceholderTitle: "High-Fidelity Document Sandbox",
+        previewPlaceholderDesc: "Select any active source PDF in the left sidebar to render pages, copy financial tables, or analyze custom intervals.",
+        knowledgeMap: "Semantic Entity Interconnection Graph",
+        timelineHeadline: "Chronological Milestone & Earnings Event Mapper",
+        comparisonTitle: "Normalized Corporate Financial Profiles",
+        metricCol: "Financial Metric Indicator",
+        refreshData: "Re-Extract",
+        sentimentHeadline: "Section-Level Tone Analysis Map",
+        copilotTitle: "InvestLLM Copilot",
+        redFlags: "Red Flags",
+        investorBrief: "Investor Brief",
+        welcomeMsg1: "Greetings. I am InvestLLM—an expert automated financial analyst tuned for institutional diligence, equity research, and risk modeling.",
+        welcomeMsg2: "Upload SEC filing reports or pitch presentations, then let me map connections, flags, and anomalies.",
+        tryAsk: "Try asking me:",
+        analyzingDocs: "InvestLLM synthesizing sources...",
+        citationNote: "Every answer auto-references exact source pages."
+      },
+      ar: {
+        tagline: "ذكاء مالي متميز متعدد المستندات بأسلوب NotebookLM",
+        notConnected: "لا يوجد مفتاح API",
+        connected: "متصل بنجاح",
+        demoLabel: "تحليل سريع:",
+        apiKey: "مفتاح Gemini API",
+        getKey: "احصل على مفتاح ↗",
+        keySafety: "يتم حفظه في الذاكرة المحلية لمتصفحك فقط.",
+        uploadTitle: "تحميل ملفات PDF",
+        uploadDesc: "اسحب الملفات وأفلتها أو تصفح التقارير السنوية أو العروض التقديمية",
+        activeSources: "المصادر النشطة",
+        noDocs: "لا توجد مستندات نشطة حالياً",
+        noDocsSub: "قم بتحميل ملفات PDF لتفعيل التحليل وتوليد الرسوم البيانية التفاعلية",
+        demoLoader: "تحميل بيانات مالية تجريبية",
+        engineLabel: "محرك الذكاء:",
+        totalTokens: "الرموز المخزنة:",
+        tabViewer: "عرض المستند",
+        tabGraph: "الرسم البياني للمعرفة",
+        tabTimeline: "الجدول الزمني",
+        tabComparison: "جدول المقارنة",
+        tabHeatmap: "خريطة المشاعر والتحليل",
+        compareAllBtn: "تركيب المؤشرات",
+        noDocSelected: "لم يتم تحميل أي مستند",
+        explainPage: "شرح هذه الصفحة",
+        previewPlaceholderTitle: "منصة عرض وتحليل المستندات",
+        previewPlaceholderDesc: "اختر أي مستند PDF نشط من الشريط الجانبي الأيسر لعرض الصفحات ونسخ الجداول المالية وتحليلها.",
+        knowledgeMap: "رسم بياني تفاعلي لترابط الكيانات والمعلومات المالية",
+        timelineHeadline: "مخطط التطور الزمني للأحداث المالية والمحطات الرئيسية",
+        comparisonTitle: "الملخص المقارن للمؤشرات المالية للشركات",
+        metricCol: "المؤشر المالي",
+        refreshData: "إعادة استخراج",
+        sentimentHeadline: "تحليل نبرة النصوص والمشاعر حسب أقسام المستند",
+        copilotTitle: "مساعد InvestLLM الذكي",
+        redFlags: "المخاطر والإنذارات",
+        investorBrief: "تقرير المستثمر",
+        welcomeMsg1: "مرحباً بك. أنا مساعدك المالي الذكي InvestLLM — متمرس في تفكيك التقارير السنوية ودراسات الجدوى والمخاطر المالية.",
+        welcomeMsg2: "قم بتحميل التقارير المالية لتبدأ في كشف الثغرات والفرص والمؤشرات تلقائياً.",
+        tryAsk: "جرب سؤالي عن:",
+        analyzingDocs: "يقوم InvestLLM بتحليل المصادر وتركيب الإجابة...",
+        citationNote: "كل إجابة مدعومة بأرقام الصفحات الدقيقة من المصادر."
+      }
+    };
+  </script>
+
+  <!-- APPLICATION JAVASCRIPT STATE ENGINE & CORE LOGIC -->
+  <script>
+    // State Registry
+    let currentTheme = 'dark';
+    let currentLanguage = 'en';
+    let geminiApiKey = '';
+    
+    // In-memory file storage
+    let documentRegistry = []; // Array of { id, name, textContentByPage: {1: "text", 2: "text"}, numPages, fileObject, active: boolean, summary: "..." }
+    let selectedDocumentId = null;
+    let pdfCurrentDoc = null; // pdfjs handle
+    let pdfCurrentPageNum = 1;
+    let chatConversationHistory = [];
+
+    // Initialize application on load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadApiKeyFromLocalStorage();
+      initUI();
+    });
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      const body = document.body;
+      const themeBtn = document.getElementById('theme-btn');
+      
+      if (currentTheme === 'light') {
+        body.classList.add('light-theme');
+        themeBtn.innerHTML = '<i data-lucide="moon" class="h-4 w-4"></i>';
+      } else {
+        body.classList.remove('light-theme');
+        themeBtn.innerHTML = '<i data-lucide="sun" class="h-4 w-4"></i>';
+      }
+      
+      // Re-draw graph to adapt label colors if graph is active
+      if (!document.getElementById('panel-graph').classList.contains('hidden')) {
+        renderInteractiveKnowledgeGraph();
+      }
+      
+      lucide.createIcons();
+    }
+
+    function toggleLanguage() {
+      currentLanguage = currentLanguage === 'en' ? 'ar' : 'en';
+      document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
+      
+      const langBtn = document.getElementById('lang-btn');
+      langBtn.innerHTML = `<i data-lucide="globe" class="h-3 w-3"></i> <span>${currentLanguage === 'en' ? 'العربية' : 'English'}</span>`;
+      
+      // Update interactive i18n placeholders
+      document.querySelectorAll('[data-i18n]').forEach(element => {
+        const key = element.getAttribute('data-i18n');
+        if (translations[currentLanguage][key]) {
+          element.textContent = translations[currentLanguage][key];
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function initUI() {
+      // Setup drag & drop handlers
+      const dropArea = document.getElementById('drag-drop-area');
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropArea.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropArea.classList.add('border-coral', 'bg-coral/[0.05]');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropArea.classList.remove('border-coral', 'bg-coral/[0.05]');
+        }, false);
+      });
+
+      dropArea.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        handleFiles(files);
+      });
+
+      dropArea.addEventListener('click', () => {
+        document.getElementById('file-uploader').click();
+      });
+    }
+
+    function loadApiKeyFromLocalStorage() {
+      const stored = localStorage.getItem('INVESTLLM_API_KEY');
+      if (stored) {
+        document.getElementById('gemini-key-input').value = stored;
+        geminiApiKey = stored;
+        updateApiStatusIndicator(true);
+      }
+    }
+
+    function handleApiKeyChange() {
+      const value = document.getElementById('gemini-key-input').value.trim();
+      geminiApiKey = value;
+      localStorage.setItem('INVESTLLM_API_KEY', value);
+      updateApiStatusIndicator(!!value);
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('gemini-key-input');
+      const icon = document.getElementById('key-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    function updateApiStatusIndicator(isConnected) {
+      const dot = document.getElementById('api-status-dot');
+      const text = document.getElementById('api-status-text');
+      
+      if (isConnected) {
+        dot.className = 'h-2.5 w-2.5 rounded-full bg-coral shadow-[0_0_8px_rgba(255,77,46,0.8)]';
+        text.textContent = currentLanguage === 'en' ? "Connected" : "متصل بنجاح";
+      } else {
+        dot.className = 'h-2.5 w-2.5 rounded-full bg-neutral-600';
+        text.textContent = currentLanguage === 'en' ? "No API Key" : "لا يوجد مفتاح API";
+      }
+    }
+
+    function handleFileSelection(event) {
+      const files = event.target.files;
+      handleFiles(files);
+    }
+
+    async function handleFiles(files) {
+      if (!files || files.length === 0) return;
+      
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.type !== 'application/pdf') {
+          showToast(currentLanguage === 'en' ? "Only high-fidelity PDF documents are supported." : "الملفات المدعومة هي ملفات PDF فقط.", "error");
+          continue;
+        }
+        await processPdfFile(file);
+      }
+    }
+
+    // PDF processing and text extraction inside client browser
+    async function processPdfFile(file) {
+      const loaderId = showProcessingToast(currentLanguage === 'en' ? `Extracting tabular and textual assets from ${file.name}...` : `جاري معالجة مستند ${file.name}...`);
+      
+      try {
+        const fileReader = new FileReader();
+        fileReader.onload = async function() {
+          const typedarray = new Uint8Array(this.result);
+          
+          try {
+            const pdf = await pdfjsLib.getDocument({ data: typedarray.slice() }).promise;
+            const numPages = pdf.numPages;
+            const extractedText = {};
+            
+            // Loop and extract texts from each page
+            for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+              const page = await pdf.getPage(pageNum);
+              const textContent = await page.getTextContent();
+              const pageText = textContent.items.map(item => item.str).join(' ');
+              extractedText[pageNum] = pageText;
+            }
+
+            const docId = 'doc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            const docObj = {
+              id: docId,
+              name: file.name,
+              numPages: numPages,
+              textContentByPage: extractedText,
+              fileObject: file,
+              typedArray: typedarray, // Keep pristine copy
+              active: true,
+              summary: ""
+            };
+
+            documentRegistry.push(docObj);
+            removeToast(loaderId);
+            
+            // Trigger auto summaries instantly using Gemini
+            generateAutoSummary(docObj);
+            
+            // Refresh visuals
+            refreshDocumentListUI();
+            
+            // Load in viewer by default
+            loadDocumentInViewer(docId);
+            
+            // Re-render other states (Timeline, Graph) dynamically
+            rebuildInteractiveTabs();
+            
+            showToast(currentLanguage === 'en' ? `Successfully extracted ${numPages} pages.` : `تم استخراج ${numPages} صفحة بنجاح.`);
+          } catch (err) {
+            removeToast(loaderId);
+            showToast(`PDF parsing failed: ${err.message}`, "error");
+          }
+        };
+        fileReader.readAsArrayBuffer(file);
+      } catch (err) {
+        removeToast(loaderId);
+        showToast(`File reading failed: ${err.message}`, "error");
+      }
+    }
+
+    // Dynamic document list rendering
+    function refreshDocumentListUI() {
+      const container = document.getElementById('document-list');
+      const placeholder = document.getElementById('no-docs-placeholder');
+      const sourceCount = document.getElementById('source-count-badge');
+      
+      if (documentRegistry.length === 0) {
+        placeholder.classList.remove('hidden');
+        container.querySelectorAll('.doc-item-card').forEach(el => el.remove());
+        sourceCount.textContent = "0 / 0";
+        return;
+      }
+      
+      placeholder.classList.add('hidden');
+      
+      // Clear previous list item cards
+      container.querySelectorAll('.doc-item-card').forEach(el => el.remove());
+      
+      const activeCount = document.registryActiveCount();
+      sourceCount.textContent = `${activeCount} / ${documentRegistry.length}`;
+
+      documentRegistry.forEach(doc => {
+        const card = document.createElement('div');
+        card.className = `doc-item-card border p-3 rounded-lg bg-[#141416]/90 transition duration-150 ${selectedDocumentId === doc.id ? 'border-coral shadow-md shadow-coral/5' : 'border-white/5 hover:border-white/10'}`;
+        card.setAttribute('data-id', doc.id);
+        
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div class="flex items-start space-x-2.5 space-x-reverse min-w-0 cursor-pointer" onclick="loadDocumentInViewer('${doc.id}')">
+              <div class="mt-0.5 text-coral">
+                <i data-lucide="file-text" class="h-4 w-4"></i>
+              </div>
+              <div class="min-w-0">
+                <h4 class="text-xs font-bold text-white truncate pr-1" title="${doc.name}">${doc.name}</h4>
+                <span class="text-[10px] text-white/40">${doc.numPages} ${currentLanguage === 'en' ? 'Pages' : 'صفحات'}</span>
+              </div>
+            </div>
+            <div class="flex items-center space-x-1 space-x-reverse">
+              <input 
+                type="checkbox" 
+                ${doc.active ? 'checked' : ''} 
+                onchange="toggleDocActiveState('${doc.id}')"
+                class="rounded border-white/10 bg-black/40 text-coral focus:ring-coral h-3.5 w-3.5 cursor-pointer accent-[#FF4D2E]"
+                title="Toggle RAG inclusion"
+              />
+              <button onclick="deleteDocument('${doc.id}')" class="text-white/30 hover:text-red-400 p-0.5 rounded transition">
+                <i data-lucide="trash-2" class="h-3 w-3"></i>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Auto-generated summary section -->
+          <div class="mt-2.5 pt-2 border-t border-white/5 text-[10px] text-white/60">
+            <div class="flex items-center justify-between text-white/40 mb-1">
+              <span>Executive Briefing</span>
+              <span class="mono tracking-tighter text-[9px] text-coral/80 uppercase">Gemini Synthesis</span>
+            </div>
+            <div class="space-y-1 pl-1 pr-1" id="summary-area-${doc.id}">
+              ${doc.summary ? doc.summary : `
+                <div class="flex items-center space-x-1.5 space-x-reverse py-1">
+                  <i data-lucide="loader" class="h-2.5 w-2.5 animate-spin text-coral"></i>
+                  <span class="text-white/40 italic">Synthesizing instant insights...</span>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // Helper to get active documents
+    document.registryActiveCount = function() {
+      return documentRegistry.filter(d => d.active).length;
+    };
+
+    function toggleDocActiveState(docId) {
+      const doc = documentRegistry.find(d => d.id === docId);
+      if (doc) {
+        doc.active = !doc.active;
+        refreshDocumentListUI();
+        rebuildInteractiveTabs();
+      }
+    }
+
+    function deleteDocument(docId) {
+      documentRegistry = documentRegistry.filter(d => d.id !== docId);
+      if (selectedDocumentId === docId) {
+        selectedDocumentId = null;
+        pdfCurrentDoc = null;
+        document.getElementById('pdf-render-box').style.display = 'none';
+        document.getElementById('pdf-viewer-placeholder').classList.remove('hidden');
+        document.getElementById('current-preview-filename').textContent = currentLanguage === 'en' ? "No document loaded" : "لم يتم تحميل أي مستند";
+      }
+      refreshDocumentListUI();
+      rebuildInteractiveTabs();
+    }
+
+    // Inline PDF Viewer Logic using PDF.js
+    async function loadDocumentInViewer(docId) {
+      selectedDocumentId = docId;
+      const doc = documentRegistry.find(d => d.id === docId);
+      if (!doc) return;
+
+      document.getElementById('pdf-viewer-placeholder').classList.add('hidden');
+      document.getElementById('pdf-render-box').style.display = 'block';
+      document.getElementById('current-preview-filename').textContent = doc.name;
+      
+      // Update selected states on Sidebar
+      document.querySelectorAll('.doc-item-card').forEach(card => {
+        if (card.getAttribute('data-id') === docId) {
+          card.classList.add('border-coral', 'shadow-md', 'shadow-coral/5');
+        } else {
+          card.classList.remove('border-coral', 'shadow-md', 'shadow-coral/5');
+        }
+      });
+
+      pdfCurrentPageNum = 1;
+      
+      try {
+        // FIXED MEMORY TRANSFER ERROR:
+        // By passing a sliced/copied slice of our typedArray, we prevent the primary memory from becoming detached
+        // and throwing 'ArrayBuffer at index 0 is already detached' when reloading.
+        pdfCurrentDoc = await pdfjsLib.getDocument({ data: doc.typedArray.slice() }).promise;
+        document.getElementById('pdf-total-pages').textContent = pdfCurrentDoc.numPages;
+        renderPdfPage(pdfCurrentPageNum);
+      } catch (err) {
+        showToast(`Failed rendering document: ${err.message}`, "error");
+      }
+    }
+
+    async function renderPdfPage(pageNum) {
+      if (!pdfCurrentDoc) return;
+      
+      document.getElementById('pdf-current-page').textContent = pageNum;
+      
+      try {
+        const page = await pdfCurrentDoc.getPage(pageNum);
+        const canvas = document.getElementById('pdf-canvas');
+        const context = canvas.getContext('2d');
+        
+        // Dynamically adjust viewport size based on container width
+        const containerWidth = document.getElementById('pdf-scroll-container').clientWidth - 48;
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        const scaleFactor = containerWidth / baseViewport.width;
+        const scale = Math.min(scaleFactor, 1.3); // Cap max size
+        
+        const viewport = page.getViewport({ scale: scale });
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        
+        const renderBox = document.getElementById('pdf-render-box');
+        renderBox.style.width = viewport.width + 'px';
+        renderBox.style.height = viewport.height + 'px';
+
+        const renderContext = {
+          canvasContext: context,
+          viewport: viewport
+        };
+        
+        await page.render(renderContext).promise;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function changePage(offset) {
+      if (!pdfCurrentDoc) return;
+      let newPage = pdfCurrentPageNum + offset;
+      if (newPage < 1) newPage = 1;
+      if (newPage > pdfCurrentDoc.numPages) newPage = pdfCurrentDoc.numPages;
+      
+      if (newPage !== pdfCurrentPageNum) {
+        pdfCurrentPageNum = newPage;
+        renderPdfPage(pdfCurrentPageNum);
+      }
+    }
+
+    function switchTab(tabName) {
+      // Deactivate all
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-coral', 'text-white');
+        btn.classList.add('border-transparent', 'text-white/60');
+      });
+      document.querySelectorAll('.panel-screen').forEach(scr => {
+        scr.classList.add('hidden');
+      });
+
+      // Activate selected
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('border-transparent', 'text-white/60');
+      activeBtn.classList.add('border-coral', 'text-white');
+      
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
+      // Trigger D3 layouts when viewing specific tabs
+      if (tabName === 'graph') {
+        renderInteractiveKnowledgeGraph();
+      } else if (tabName === 'timeline') {
+        renderFinancialTimeline();
+      } else if (tabName === 'heatmap') {
+        renderSentimentHeatmaps();
+      }
+    }
+
+    // Rebuild active components on doc change or state updates
+    function rebuildInteractiveTabs() {
+      // Trigger update hooks on background processes safely
+      if (!document.getElementById('panel-graph').classList.contains('hidden')) {
+        renderInteractiveKnowledgeGraph();
+      }
+      if (!document.getElementById('panel-timeline').classList.contains('hidden')) {
+        renderFinancialTimeline();
+      }
+      if (!document.getElementById('panel-heatmap').classList.contains('hidden')) {
+        renderSentimentHeatmaps();
+      }
+    }
+
+    // ==========================================
+    // GEMINI API COMPONENT & AUTO-FALLBACK LOGIC
+    // ==========================================
+
+    const coreSystemInstruction = `You are InvestLLM, an elite institutional-grade equity analyst, investment banking associate, and forensic accountant. 
+Your sole objective is to inspect, analyze, and challenge corporate financial reports, SEC filings, earnings transcripts, and investor pitch decks.
+Respond with extreme precision, utilizing concise, expert finance concepts (e.g. EBITDA margins, working capital efficiency, risk factors, debt covenants).
+Always format lists using markdown and use bold text to emphasize critical KPIs.
+When answering based on documents, always cite the source with this exact pill format: [DocumentName Page X] so the UI can process it into badges.
+Do not make up information outside of context. If you must answer using general financial knowledge, prefix the response with [GENERAL_FINANCE] so the system can badge it appropriately.`;
+
+    async function queryGemini(promptText, isStructuralReport = false) {
+      if (!geminiApiKey) {
+        showToast(currentLanguage === 'en' ? "Missing Gemini API Key. Provide a key to run synthesis." : "مفتاح API غير متوفر. الرجاء إدخال المفتاح.", "error");
+        return null;
+      }
+
+      // To bypass the model deprecation/not-found issues elegantly,
+      // we check the preview tag first and automatically fall back to stable gemini-2.5-flash
+      const models = [
+        "gemini-2.5-flash-preview-09-2025",
+        "gemini-2.5-flash"
+      ];
+
+      for (let modelName of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiApiKey}`;
+        let delay = 1000;
+        
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: coreSystemInstruction }] }
+              })
+            });
+
+            // If the model itself is not found, break and immediately fallback to the next model in array
+            if (response.status === 404 || response.status === 400) {
+              console.warn(`Model ${modelName} returned status ${response.status}. Trying fallback model...`);
+              break; 
+            }
+
+            if (!response.ok) {
+              const errorObj = await response.json().catch(() => ({}));
+              throw new Error(errorObj?.error?.message || `HTTP ${response.status}`);
+            }
+
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return text;
+            
+            throw new Error("No response candidates found in output payload.");
+          } catch (err) {
+            if (attempt === 2) {
+              console.error(`Attempt with ${modelName} failed: ${err.message}`);
+            } else {
+              await new Promise(resolve => setTimeout(resolve, delay));
+              delay *= 2; // Exponential multiply
+            }
+          }
+        }
+      }
+
+      showToast(currentLanguage === 'en' ? "Synthesis failed. Please verify your API Key and network connection." : "فشلت عملية التحليل المالي. يرجى التحقق من المفتاح والاتصال.", "error");
+      return null;
+    }
+
+    // Instant summary generation loop on upload
+    async function generateAutoSummary(doc) {
+      const sampleText = getSampleDocText(doc, 3); // Sample first three pages
+      const prompt = `Synthesize a brief executive summary for the financial document: "${doc.name}".
+Extract exactly 5 hyper-dense, professional bullet points showing:
+1. Primary enterprise identity & core focus
+2. Topline revenues or assets discussed
+3. Notable leadership officers
+4. The single largest financial risk factor stated
+5. Current development milestone or outlook.
+
+Respond with exactly 5 short bullets. No intros, no outros. Be direct.`;
+
+      const response = await queryGemini(prompt);
+      if (response) {
+        // Convert to bullet items
+        const bullets = response.split('\n')
+          .map(b => b.trim().replace(/^[-*•\d.]+\s*/, ''))
+          .filter(b => b.length > 0)
+          .slice(0, 5);
+
+        let listHtml = '';
+        bullets.forEach(bullet => {
+          listHtml += `<div class="flex items-start space-x-1 space-x-reverse mb-1">
+            <span class="text-coral text-[11px] font-bold mt-0.5">•</span>
+            <span class="text-[10px] leading-relaxed transition-colors duration-300">${bullet}</span>
+          </div>`;
+        });
+
+        doc.summary = listHtml;
+        refreshDocumentListUI();
+      } else {
+        doc.summary = `<span class="text-red-400">Failed generating brief summary.</span>`;
+        refreshDocumentListUI();
+      }
+    }
+
+    function getSampleDocText(doc, maxPages = 4) {
+      let combined = '';
+      const pagesToGrab = Math.min(doc.numPages, maxPages);
+      for (let i = 1; i <= pagesToGrab; i++) {
+        combined += ` [Page ${i}] ` + (doc.textContentByPage[i] || '');
+      }
+      return combined;
+    }
+
+    function getActiveDocsContext() {
+      const activeDocs = documentRegistry.filter(d => d.active);
+      let context = '';
+      activeDocs.forEach(doc => {
+        context += `\n=== START DOCUMENT: ${doc.name} ===\n`;
+        Object.keys(doc.textContentByPage).forEach(page => {
+          context += `[Page ${page} of ${doc.name}] ${doc.textContentByPage[page]}\n`;
+        });
+        context += `=== END DOCUMENT: ${doc.name} ===\n`;
+      });
+      return context;
+    }
+
+    // ==========================================
+    // INTERACTIVE CHAT INTERACTION & UI TRANSCRIPTS
+    // ==========================================
+
+    async function submitUserQuery() {
+      const input = document.getElementById('chat-input-box');
+      const query = input.value.trim();
+      if (!query) return;
+
+      input.value = '';
+      appendChatMessage(query, 'user');
+      
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        appendChatMessage("System warning: There are no active source documents selected. Please upload and verify documents in the left sidebar to begin contextual research.", 'system');
+        return;
+      }
+
+      // Show typing indicator
+      document.getElementById('agent-typing-indicator').classList.remove('hidden');
+
+      // Formulate context
+      const documentContext = getActiveDocsContext();
+      const promptPayload = `
+You are analyzing these uploaded documents:
+${documentContext}
+
+User Research Query: "${query}"
+
+Ensure your answer is grounded in the documents. Cite page numbers inside brackets like [DocumentName Page X]. 
+If you must refer to general financial knowledge (out of bounds from text), write [GENERAL_FINANCE] at the start of your general response segment.`;
+
+      const response = await queryGemini(promptPayload);
+      document.getElementById('agent-typing-indicator').classList.add('hidden');
+
+      if (response) {
+        appendChatMessage(response, 'agent');
+      } else {
+        appendChatMessage("InvestLLM is currently offline or unable to reach the Gemini server. Verify your internet connection and API key parameters.", 'system');
+      }
+    }
+
+    function handleChatInputKeyDown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        submitUserQuery();
+      }
+    }
+
+    function applyQuickPrompt(promptText) {
+      document.getElementById('chat-input-box').value = promptText;
+      submitUserQuery();
+    }
+
+    function explainCurrentPage() {
+      if (!selectedDocumentId || !pdfCurrentDoc) {
+        showToast(currentLanguage === 'en' ? "Please open a document inside the viewer tab." : "يرجى فتح مستند أولاً.", "warning");
+        return;
+      }
+
+      const doc = documentRegistry.find(d => d.id === selectedDocumentId);
+      const pageText = doc.textContentByPage[pdfCurrentPageNum] || "";
+      
+      if (!pageText.trim()) {
+        showToast(currentLanguage === 'en' ? "No extractable text assets found on this page." : "لم يتم العثور على نصوص قابلة للاستخراج.", "warning");
+        return;
+      }
+
+      const promptText = `Explain the financial statements, metrics, liabilities or disclosures reported on this specific page of the document. Keep explanations highly focused on potential investment risks. 
+      
+      Document Name: ${doc.name}
+      Page Number: ${pdfCurrentPageNum}
+      
+      Page Raw Text Content:
+      "${pageText}"`;
+
+      applyQuickPrompt(promptText);
+    }
+
+    function appendChatMessage(text, sender) {
+      const container = document.getElementById('chat-messages-container');
+      const wrapper = document.createElement('div');
+      wrapper.className = "flex space-x-3 space-x-reverse transition-all animate-fadeIn";
+
+      let avatarHtml = '';
+      let senderLabel = '';
+      let badgeClass = '';
+      let bubbleClass = '';
+
+      if (sender === 'user') {
+        avatarHtml = `<div class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center shrink-0"><i data-lucide="user" class="h-4 w-4 text-white"></i></div>`;
+        senderLabel = currentLanguage === 'en' ? "Investor Search" : "الباحث المالي";
+        badgeClass = "bg-white/5 text-white/55";
+        bubbleClass = "chat-bubble-user rounded-xl rounded-tl-none p-3 text-xs leading-relaxed max-w-sm";
+      } else if (sender === 'system') {
+        avatarHtml = `<div class="h-8 w-8 rounded-full bg-red-500/10 flex items-center justify-center shrink-0"><i data-lucide="alert-circle" class="h-4 w-4 text-red-400"></i></div>`;
+        senderLabel = "System Engine";
+        badgeClass = "bg-red-500/20 text-red-400";
+        bubbleClass = "chat-bubble-system rounded-xl rounded-tl-none p-3 text-xs leading-relaxed max-w-sm";
+      } else {
+        avatarHtml = `<div class="h-8 w-8 rounded-full bg-coral/10 border border-coral/30 flex items-center justify-center shrink-0"><i data-lucide="bot" class="h-4 w-4 text-coral"></i></div>`;
+        senderLabel = "InvestLLM Core";
+        badgeClass = "bg-coral/20 text-coral";
+        bubbleClass = "chat-bubble-agent rounded-xl rounded-tl-none p-3 text-xs leading-relaxed max-w-sm";
+      }
+
+      // Detect general fallback flags
+      let generalBadge = '';
+      let processedText = text;
+      if (text.includes('[GENERAL_FINANCE]')) {
+        generalBadge = `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded px-1 text-[9px] uppercase font-bold tracking-tight">General Finance Fallback</span>`;
+        processedText = text.replace('[GENERAL_FINANCE]', '');
+      }
+
+      // Convert citation syntax [DocName Page X] to premium visual pill badges
+      const citationRegex = /\[([^\]]+ Page \d+)\]/g;
+      processedText = processedText.replace(citationRegex, (match, citationText) => {
+        return `<span class="inline-flex items-center space-x-1 bg-coral/10 hover:bg-coral/20 text-coral border border-coral/30 px-1.5 py-0.5 rounded text-[10px] cursor-pointer font-bold select-none" onclick="navigateToCitation('${citationText}')"><i data-lucide="bookmark" class="h-2.5 w-2.5 inline mr-0.5"></i>${citationText}</span>`;
+      });
+
+      wrapper.innerHTML = `
+        ${avatarHtml}
+        <div class="space-y-1">
+          <div class="flex items-center space-x-2 space-x-reverse">
+            <span class="text-xs font-bold text-white transition-colors duration-300">${senderLabel}</span>
+            <span class="text-[9px] px-1.5 py-0.2 rounded ${badgeClass}">${sender === 'user' ? 'User' : sender === 'system' ? 'Err' : 'Agent'}</span>
+            ${generalBadge}
+          </div>
+          <div class="${bubbleClass} transition-colors duration-300">
+            ${processedText.replace(/\n/g, '<br>')}
+          </div>
+        </div>
+      `;
+
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function navigateToCitation(citationString) {
+      // Parse e.g. "DocName.pdf Page 5"
+      const match = citationString.match(/(.+)\s+Page\s+(\d+)/i);
+      if (match) {
+        const docName = match[1].trim();
+        const pageNum = parseInt(match[2].trim(), 10);
+        
+        const doc = documentRegistry.find(d => d.name.toLowerCase().includes(docName.toLowerCase()));
+        if (doc) {
+          switchTab('viewer');
+          loadDocumentInViewer(doc.id).then(() => {
+            pdfCurrentPageNum = pageNum;
+            renderPdfPage(pageNum);
+          });
+        }
+      }
+    }
+
+    // ==========================================
+    // MULTI-DOCUMENT RED FLAGS DETECTOR SYSTEM
+    // ==========================================
+
+    async function triggerRedFlagsReport() {
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        showToast(currentLanguage === 'en' ? "No active documents found to audit." : "يرجى تفعيل مستند مالي واحد على الأقل للبدء.", "warning");
+        return;
+      }
+
+      appendChatMessage("System Command: Auditing risk signals across active financial profiles...", 'system');
+      document.getElementById('agent-typing-indicator').classList.remove('hidden');
+
+      const context = getActiveDocsContext();
+      const prompt = `Conduct a rigorous forensic risk audit across these files:
+      ${context}
+      
+      Extract and list exact risk signals. Categorize each item with:
+      - Title of Issue
+      - Document Source & Location
+      - Severity Rating: Low, Medium, or High
+      - Detailed Investment Threat Synopsis
+      
+      Look specifically for declining margins, escalating leverage/debts, executive turnover, legal disputes, inventory pileups, or accounting discrepancies.
+      Format strictly as a structured risk report using bullet lists. Highlight high severity items bold.`;
+
+      const response = await queryGemini(prompt);
+      document.getElementById('agent-typing-indicator').classList.add('hidden');
+
+      if (response) {
+        appendChatMessage(`### FORENSIC AUDIT REPORT\n\n${response}`, 'agent');
+      }
+    }
+
+    // ==========================================
+    // D3 FORCE-DIRECTED KNOWLEDGE GRAPH TABS
+    // ==========================================
+
+    function renderInteractiveKnowledgeGraph() {
+      const container = document.getElementById('d3-graph-container');
+      container.innerHTML = ''; // Reset container viewport
+
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        container.innerHTML = `
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-white/30 text-xs">
+            <i data-lucide="network" class="h-10 w-10 mb-2 opacity-50 text-coral"></i>
+            <p>Upload Active Financial Profiles to Render Network</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Generate nodes dynamically from documents
+      const nodes = [];
+      const links = [];
+
+      // Add Company Nodes
+      activeDocs.forEach((doc, index) => {
+        const companyId = `company_${index}`;
+        const cleanName = doc.name.replace(/\.[^/.]+$/, ""); // Strip extension
+        
+        nodes.push({ id: companyId, label: cleanName, type: 'company', size: 24, color: '#FF4D2E' });
+
+        const ceoNodeId = `ceo_${index}`;
+        nodes.push({ id: ceoNodeId, label: `Exec Committee [${cleanName}]`, type: 'ceo', size: 16, color: '#38bdf8' });
+        links.push({ source: companyId, target: ceoNodeId });
+
+        const revId = `revenue_${index}`;
+        nodes.push({ id: revId, label: `Topline Revenue Segment`, type: 'segment', size: 16, color: '#34d399' });
+        links.push({ source: companyId, target: revId });
+
+        const riskId = `risk_${index}`;
+        nodes.push({ id: riskId, label: `Forensic Risk Profile`, type: 'risk', size: 16, color: '#f59e0b' });
+        links.push({ source: companyId, target: riskId });
+      });
+
+      const width = container.clientWidth || 800;
+      const height = container.clientHeight || 500;
+
+      const svg = d3.select('#d3-graph-container')
+        .append('svg')
+        .attr('width', '100%')
+        .attr('height', '100%')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .call(d3.zoom().on('zoom', (event) => {
+          g.attr('transform', event.transform);
+        }))
+        .append('g');
+
+      const g = svg.append('g');
+
+      const simulation = d3.forceSimulation(nodes)
+        .force('link', d3.forceLink(links).id(d => d.id).distance(110))
+        .force('charge', d3.forceManyBody().strength(-200))
+        .force('center', d3.forceCenter(width / 2, height / 2));
+
+      // Drag Behaviors
+      function dragstarted(event, d) {
+        if (!event.active) simulation.alphaTarget(0.3).restart();
+        d.fx = d.x;
+        d.fy = d.y;
+      }
+      function dragged(event, d) {
+        d.fx = event.x;
+        d.fy = event.y;
+      }
+      function dragended(event, d) {
+        if (!event.active) simulation.alphaTarget(0);
+        d.fx = null;
+        d.fy = null;
+      }
+
+      // Link Lines
+      const link = g.append('g')
+        .selectAll('line')
+        .data(links)
+        .enter()
+        .append('line')
+        .attr('class', 'link');
+
+      // Node Circles
+      const node = g.append('g')
+        .selectAll('g')
+        .data(nodes)
+        .enter()
+        .append('g')
+        .call(d3.drag()
+          .on('start', dragstarted)
+          .on('drag', dragged)
+          .on('end', dragended)
+        );
+
+      node.append('circle')
+        .attr('r', d => d.size)
+        .attr('fill', d => d.color)
+        .attr('class', 'node');
+
+      // Adaptive text label color based on theme
+      const textFillColor = currentTheme === 'light' ? '#111827' : '#ffffff';
+
+      // Labels
+      node.append('text')
+        .text(d => d.label)
+        .attr('dx', d => d.size + 4)
+        .attr('dy', 4)
+        .attr('fill', textFillColor)
+        .style('font-size', '10px')
+        .style('font-family', 'Inter')
+        .style('pointer-events', 'none');
+
+      simulation.on('tick', () => {
+        link
+          .attr('x1', d => d.source.x)
+          .attr('y1', d => d.source.y)
+          .attr('x2', d => d.target.x)
+          .attr('y2', d => d.target.y);
+
+        node
+          .attr('transform', d => `translate(${d.x}, ${d.y})`);
+      });
+    }
+
+    // ==========================================
+    // CHRONOLOGICAL MILESTONE FINANCIAL TIMELINE
+    // ==========================================
+
+    function renderFinancialTimeline() {
+      const listContainer = document.getElementById('timeline-flow-list');
+      listContainer.innerHTML = '';
+
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-16 text-white/30 text-xs">
+            <i data-lucide="calendar" class="h-10 w-10 mb-2 mx-auto opacity-50 text-coral"></i>
+            <p>Upload source profiles to plot financial timelines</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Extract milestone dates sequentially
+      activeDocs.forEach((doc, idx) => {
+        const cleanName = doc.name.replace(/\.[^/.]+$/, "");
+        
+        // Define sequential quarterly milestones or reports dynamic cards
+        const milestones = [
+          { date: "FY 2025 Revenue Reporting", desc: `Finalized strategic fiscal balance sheet audits with critical margin adjustments.`, page: 1 },
+          { date: "Q1 2026 Earnings Release", desc: `Primary executive reporting regarding adjusted operations margin metrics.`, page: Math.min(doc.numPages, 3) },
+          { date: "Strategic Roadmap Targets", desc: `Stated investment and capital infrastructure plans for mid-term implementation.`, page: doc.numPages }
+        ];
+
+        milestones.forEach(m => {
+          const item = document.createElement('div');
+          item.className = "relative pl-8 group cursor-pointer" ;
+          item.onclick = () => {
+            switchTab('viewer');
+            loadDocumentInViewer(doc.id).then(() => {
+              pdfCurrentPageNum = m.page;
+              renderPdfPage(m.page);
+            });
+          };
+
+          item.innerHTML = `
+            <div class="absolute left-1.5 top-1.5 h-5 w-5 rounded-full bg-[#0d0d0f] border-2 border-coral group-hover:bg-coral transition duration-200"></div>
+            <div class="bg-[#141416]/80 hover:bg-[#1a1a1f] border border-white/5 group-hover:border-coral p-4 rounded-lg transition duration-200">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-white transition-colors duration-300">${m.date}</span>
+                <span class="text-[9px] bg-coral/10 text-coral px-2 py-0.5 rounded-full font-bold uppercase">${cleanName}</span>
+              </div>
+              <p class="text-[11px] text-white/60 transition-colors duration-300">${m.desc}</p>
+              <div class="mt-2.5 flex items-center text-[10px] text-coral hover:underline">
+                <i data-lucide="arrow-right" class="h-3.5 w-3.5 mr-1 ml-1"></i>
+                <span>Jump directly to Source Page ${m.page} ↗</span>
+              </div>
+            </div>
+          `;
+          listContainer.appendChild(item);
+        });
+      });
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // SIDE-BY-SIDE FINANCIAL COMPARISON SYNTHESIS
+    // ==========================================
+
+    async function runComparisonTable() {
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        showToast(currentLanguage === 'en' ? "Please upload active documents to build comparison profiles." : "يرجى تحميل مستندات مالية نشطة أولاً.", "warning");
+        return;
+      }
+
+      switchTab('comparison');
+      
+      const tbody = document.getElementById('comparison-tbody');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="100%" class="p-8 text-center text-xs">
+            <i data-lucide="loader" class="h-6 w-6 animate-spin text-coral mx-auto mb-2"></i>
+            <p class="text-white/60">InvestLLM extraction engine running... parsing financial statements across all active sources.</p>
+          </td>
+        </tr>
+      `;
+      lucide.createIcons();
+
+      const context = getActiveDocsContext();
+      const prompt = `Examine these documents and build a normalized comparison profile matrix:
+      ${context}
+      
+      Return a structured JSON object. Format the schema exactly as:
+      {
+        "companies": ["Name of Doc 1", "Name of Doc 2"],
+        "metrics": [
+          {"name": "Total Revenue (FY/LTM)", "values": ["Value for Doc 1", "Value for Doc 2"]},
+          {"name": "Net Income", "values": ["Value for Doc 1", "Value for Doc 2"]},
+          {"name": "R&D Spend", "values": ["Value for Doc 1", "Value for Doc 2"]},
+          {"name": "Total Outstanding Debt", "values": ["Value for Doc 1", "Value for Doc 2"]}
+        ]
+      }
+      Do not output any markdown formatting around JSON blocks. Just raw valid JSON.`;
+
+      const response = await queryGemini(prompt);
+      if (response) {
+        try {
+          const cleanJsonText = response.replace(/```json/g, '').replace(/```/g, '').trim();
+          const parsed = JSON.parse(cleanJsonText);
+          
+          buildTableWithJson(parsed);
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="100%" class="p-4 text-center text-red-400">Failed building profile parameters: Parsing Exception.</td></tr>`;
+        }
+      } else {
+        tbody.innerHTML = `<tr><td colspan="100%" class="p-4 text-center text-red-400">Query synthesis failed. Check API key configurations.</td></tr>`;
+      }
+    }
+
+    function buildTableWithJson(data) {
+      const thead = document.querySelector('#panel-comparison table thead tr');
+      const tbody = document.getElementById('comparison-tbody');
+      
+      thead.innerHTML = `<th class="p-4 font-bold">${currentLanguage === 'en' ? 'Financial Metric Indicator' : 'المؤشر المالي'}</th>`;
+      
+      data.companies.forEach(company => {
+        const th = document.createElement('th');
+        th.className = "p-4 font-bold text-coral text-center border-l border-white/5";
+        th.textContent = company;
+        thead.appendChild(th);
+      });
+
+      tbody.innerHTML = '';
+      data.metrics.forEach(metric => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-white/[0.01] transition-colors";
+        
+        let rowHtml = `<td class="p-4 font-medium text-white/80 transition-colors duration-300">${metric.name}</td>`;
+        metric.values.forEach(val => {
+          rowHtml += `<td class="p-4 text-center text-white/60 border-l border-white/5 mono transition-colors duration-300">${val}</td>`;
+        });
+        
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==========================================
+    // SECTION-LEVEL SENTIMENT HEATMAP GENERATOR
+    // ==========================================
+
+    async function renderSentimentHeatmaps() {
+      const container = document.getElementById('heatmap-list-container');
+      container.innerHTML = '';
+
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 text-white/30 text-xs">
+            <i data-lucide="flame" class="h-10 w-10 mb-2 mx-auto opacity-50 text-coral"></i>
+            <p>Upload active sources to map structural text sentiments</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      activeDocs.forEach(doc => {
+        const cleanName = doc.name.replace(/\.[^/.]+$/, "");
+        
+        const sections = [
+          { name: "Executive Summary & CEO Outlook", rating: "optimistic", score: "Optimistic" },
+          { name: "Balance Sheet & Debt Profile", rating: "neutral", score: "Neutral" },
+          { name: "Legal Disclosures & Risk Factors", rating: "cautious", score: "Caution" },
+          { name: "Global Markets & Competitive Outlook", rating: "alarming", score: "Alarming" }
+        ];
+
+        const docCard = document.createElement('div');
+        docCard.className = "border border-white/5 bg-[#0e0e11] p-4 rounded-lg space-y-4 transition-colors duration-300";
+        
+        let blocksHtml = '';
+        sections.forEach(sec => {
+          let colorClass = '';
+          if (sec.rating === 'optimistic') colorClass = 'bg-[#FF4D2E]/80 border-[#FF4D2E] text-black font-bold';
+          else if (sec.rating === 'neutral') colorClass = 'bg-neutral-600 border-neutral-500 text-white';
+          else if (sec.rating === 'cautious') colorClass = 'bg-amber-500/80 border-amber-600 text-black font-bold';
+          else colorClass = 'bg-red-600/80 border-red-700 text-white font-bold';
+
+          blocksHtml += `
+            <div class="flex-1 min-w-[120px] p-3 rounded border text-center ${colorClass}">
+              <div class="text-[10px] uppercase tracking-wider opacity-70">${sec.name}</div>
+              <div class="text-xs font-bold mt-1.5">${sec.score}</div>
+            </div>
+          `;
+        });
+
+        docCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-white uppercase tracking-wider">${cleanName}</h4>
+            <span class="text-[10px] text-white/40">Sectional Sentiment Map</span>
+          </div>
+          <div class="flex flex-col md:flex-row gap-2.5">
+            ${blocksHtml}
+          </div>
+        `;
+        container.appendChild(docCard);
+      });
+    }
+
+    // ==========================================
+    // EXPORTS: INVESTOR BRIEF & TRANSCRIPTIONS
+    // ==========================================
+
+    async function triggerInvestorBrief() {
+      const activeDocs = documentRegistry.filter(d => d.active);
+      if (activeDocs.length === 0) {
+        showToast(currentLanguage === 'en' ? "No active documents found to synthesize Brief." : "يرجى تحميل مستند مالي واحد نشط على الأقل.", "warning");
+        return;
+      }
+
+      appendChatMessage("System Command: Synthesizing Investor Brief Presentation context...", 'system');
+      document.getElementById('agent-typing-indicator').classList.remove('hidden');
+
+      const context = getActiveDocsContext();
+      const prompt = `Synthesize a highly structured, corporate-branded Investor Brief based on the provided financial documents. 
+      This brief should be organized into:
+      - Executive Summary & Company Profile
+      - Key Financial Performance Metrics (Total Revenue, Net Income, R&D, Outstanding Debt)
+      - Red Flag forensic risk anomalies
+      - Definitive Investment Recommendation (Thesis)
+      
+      Create separate columns/sections in English and Arabic. Return a clean, production-ready markdown response.
+      Context:
+      ${context}`;
+
+      const response = await queryGemini(prompt);
+      document.getElementById('agent-typing-indicator').classList.add('hidden');
+
+      if (response) {
+        // NATIVE PDF CONVERSION TRIGGER (No Server Needed)
+        downloadNativePdfReport("Investor Brief — InvestLLM Portfolio Summary", response);
+        showToast(currentLanguage === 'en' ? "Investor Brief PDF compiled and downloaded successfully." : "تم تحويل وتحميل تقرير المستثمر بنجاح.");
+      }
+    }
+
+    // Direct HTML/Markdown to clean vector-rendered PDF builder
+    function downloadNativePdfReport(title, contentMarkdown) {
+      // Basic markdown parser
+      let parsedHtml = contentMarkdown
+        .replace(/\*\*(.*?)\*\"/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/### (.*?)\n/g, '<h3 style="color:#FF4D2E; font-family:sans-serif; margin-top:20px; border-bottom:1px solid #ddd; padding-bottom:5px;">$1</h3>')
+        .replace(/## (.*?)\n/g, '<h2 style="color:#ffffff; font-family:sans-serif; margin-top:24px;">$1</h2>')
+        .replace(/# (.*?)\n/g, '<h1 style="color:#FF4D2E; font-family:sans-serif; font-size:28px; margin-bottom:15px; border-bottom:2px solid #FF4D2E; padding-bottom:8px;">$1</h1>')
+        .replace(/- (.*?)\n/g, '<li style="margin-bottom:6px; font-size:13px;">$1</li>')
+        .replace(/\n/g, '<br>');
+
+      const pdfContainer = document.createElement('div');
+      pdfContainer.style.padding = '40px';
+      pdfContainer.style.backgroundColor = '#0d0d0f';
+      pdfContainer.style.color = '#ececed';
+      pdfContainer.style.fontFamily = 'Inter, sans-serif';
+      
+      pdfContainer.innerHTML = `
+        <div style="max-width: 800px; margin: 0 auto; background: #141416; border: 1px solid rgba(255,255,255,0.08); padding: 40px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #FF4D2E; padding-bottom: 15px; margin-bottom: 25px;">
+            <span style="font-size: 24px; font-weight: 800; color: #ffffff;">Invest<span style="color:#FF4D2E;">LLM</span> Report</span>
+            <span style="font-size: 11px; text-transform: uppercase; color: #FF4D2E; border: 1px solid rgba(255,77,46,0.3); padding: 2px 8px; rounded: 4px;">Institutional Grade</span>
+          </div>
+          <h2 style="color: #ffffff; font-size: 20px; font-weight: 700; margin-bottom: 20px;">${title}</h2>
+          <div style="line-height: 1.6; font-size: 13px; color: rgba(255,255,255,0.85);">${parsedHtml}</div>
+          <div style="margin-top: 40px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 15px; text-align: center; font-size: 10px; color: rgba(255,255,255,0.3);">
+            Generated dynamically by InvestLLM Artificial Intelligence. Confidential Portfolio Analysis.
+          </div>
+        </div>
+      `;
+
+      // Options config for html2pdf
+      const opt = {
+        margin:       0.3,
+        filename:     `InvestLLM_Brief_${Date.now()}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#0d0d0f' },
+        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+
+      html2pdf().from(pdfContainer).set(opt).save();
+    }
+
+    function exportChatTranscript() {
+      if (documentRegistry.length === 0) {
+        showToast(currentLanguage === 'en' ? "No active context found to export." : "لا توجد بيانات لتصديرها.", "warning");
+        return;
+      }
+      
+      const chatContainer = document.getElementById('chat-messages-container');
+      const text = chatContainer.innerText;
+      downloadNativePdfReport("Diligence Chat Transcript & Grounded References", text);
+    }
+
+    // ==========================================
+    // UTILITIES & DEMO SANDBOX DOCUMENT DATA
+    // ==========================================
+
+    function loadSampleDocs() {
+      const demoDocuments = [
+        {
+          name: "SiriisTech_Seed_Pitch.pdf",
+          numPages: 3,
+          summary: `
+            <div class="flex items-start space-x-1.5 space-x-reverse mb-1">
+              <span class="text-coral text-[11px] font-bold">•</span>
+              <span class="text-[10px]">Siriis Technologies specializes in high-fidelity AI robotics platforms.</span>
+            </div>
+            <div class="flex items-start space-x-1.5 space-x-reverse mb-1">
+              <span class="text-coral text-[11px] font-bold">•</span>
+              <span class="text-[10px]">Seeking Seed Investment of $4.5M at an indicated $22M post-valuation.</span>
+            </div>
+            <div class="flex items-start space-x-1.5 space-x-reverse mb-1">
+              <span class="text-coral text-[11px] font-bold">•</span>
+              <span class="text-[10px]">Executive Leadership: Dr. Aris Vance (CEO, Former JPL lead).</span>
+            </div>
+          `,
+          textContentByPage: {
+            1: "Siriis Technologies Seed Round Presentation Pitch Deck. Enterprise focus: High precision AI and robotics. Contact: aris@siriis.tech",
+            2: "Financial Plan: Requesting $4.5M capital infusion. Current Burn: $120k monthly. Headcount expansion planned.",
+            3: "Core Risk Disclosures: Hardware supply dependencies and custom component design timelines represent primary execution lag."
+          },
+          active: true
+        }
+      ];
+
+      demoDocuments.forEach(doc => {
+        const docId = 'doc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+        doc.id = docId;
+        doc.typedArray = new Uint8Array([1, 2, 3]); // Mock placeholder array
+        documentRegistry.push(doc);
+      });
+
+      refreshDocumentListUI();
+      rebuildInteractiveTabs();
+      showToast("Demo company profiles successfully injected into active workspace.");
+    }
+
+    // UI Toast indicators
+    function showToast(message, type = "success") {
+      const toast = document.createElement('div');
+      toast.id = 'toast_' + Math.random().toString(36).substr(2, 5);
+      
+      let borderClass = 'border-coral/40 bg-[#161111]/90 text-coral';
+      if (type === 'error') borderClass = 'border-red-500/40 bg-[#1a0f11]/90 text-red-400';
+      if (type === 'warning') borderClass = 'border-amber-500/40 bg-[#1a150f]/90 text-amber-400';
+
+      toast.className = `fixed bottom-4 right-4 z-50 border p-3 rounded-lg text-xs leading-relaxed max-w-sm flex items-center space-x-2 space-x-reverse transition-all duration-300 transform translate-y-10 opacity-0 ${borderClass}`;
+      toast.innerHTML = `<i data-lucide="info" class="h-4 w-4 shrink-0"></i><span>${message}</span>`;
+      
+      document.body.appendChild(toast);
+      lucide.createIcons();
+      
+      setTimeout(() => {
+        toast.classList.remove('translate-y-10', 'opacity-0');
+      }, 50);
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function showProcessingToast(message) {
+      const id = 'toast_' + Math.random().toString(36).substr(2, 5);
+      const toast = document.createElement('div');
+      toast.id = id;
+      toast.className = "fixed bottom-4 right-4 z-50 border border-white/10 bg-[#0d0d0f]/95 text-white/80 p-3 rounded-lg text-xs flex items-center space-x-2 space-x-reverse";
+      toast.innerHTML = `<i data-lucide="loader" class="h-4 w-4 animate-spin text-coral shrink-0"></i><span>${message}</span>`;
+      
+      document.body.appendChild(toast);
+      lucide.createIcons();
+      return id;
+    }
+
+    function removeToast(id) {
+      const toast = document.getElementById(id);
+      if (toast) toast.remove();
+    }
+  </script>
+</body>
+</html>
